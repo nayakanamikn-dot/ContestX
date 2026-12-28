@@ -39,6 +39,25 @@ describe("filterContests", () => {
     expect(filterContests([...list, round], filters, now, "UTC")).toEqual([round]);
     expect(filterContests([round], { ...filters, platforms: ["CODECHEF"] }, now, "UTC")).toEqual([]);
   });
+  it("sorts by soonest, latest and platform order without changing the input", () => {
+    // Unsorted upcoming contests on several platforms, two of them on Codeforces.
+    const upcoming = [
+      mk("atcoder", "ATCODER", "2026-10-26T12:00:00Z"),
+      mk("cf-late", "CODEFORCES", "2026-10-28T14:00:00Z"),
+      mk("leetcode", "LEETCODE", "2026-10-27T02:30:00Z"),
+      mk("cf-early", "CODEFORCES", "2026-10-26T08:00:00Z"),
+      mk("codechef", "CODECHEF", "2026-10-29T14:30:00Z"),
+    ];
+    const before = upcoming.map((c) => c.id);
+    const sorted = (sort: "soonest" | "latest" | "platform") =>
+      filterContests(upcoming, { ...DEFAULT_FILTERS, sort }, now, "UTC").map((c) => c.id);
+
+    expect(sorted("soonest")).toEqual(["cf-early", "atcoder", "leetcode", "cf-late", "codechef"]);
+    expect(sorted("latest")).toEqual(["codechef", "cf-late", "leetcode", "atcoder", "cf-early"]);
+    // PLATFORMS order (LeetCode, Codeforces, CodeChef, AtCoder), then start time within a platform.
+    expect(sorted("platform")).toEqual(["leetcode", "cf-early", "cf-late", "codechef", "atcoder"]);
+    expect(upcoming.map((c) => c.id)).toEqual(before);
+  });
   it("finds the next non-cancelled contest", () => {
     expect(nextContest(list, now)?.id).toBe("tonight");
     expect(nextContest(list, now, ["CODECHEF"])?.id).toBe("in10d");
